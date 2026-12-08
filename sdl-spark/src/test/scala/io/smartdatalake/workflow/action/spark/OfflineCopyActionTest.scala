@@ -18,6 +18,7 @@
  */
 package io.smartdatalake.workflow.action.spark
 
+import io.smartdatalake.app.TestMode
 import io.smartdatalake.testutils.spark.{MockSparkDataObject, SparkTestUtil}
 import io.smartdatalake.testutils.CopyActionBehaviour
 import io.smartdatalake.util.misc.SmartDataLakeLogger
@@ -49,5 +50,19 @@ class OfflineCopyActionTest extends AnyFunSuite with SmartDataLakeLogger with Co
 
     // Verify that the filename column is included in the target schema
     assert(tgtSubFeed.schema.columns.contains("_filename")) // dry-run transports only the schema
+  }
+
+  test("schema evolution with schema source in a normal run takes the schema from the DataObject (#1203)") {
+    testCopyActionSchemaEvolutionWithSchemaSource(None, (id, registry) => MockSparkDataObject(id)(registry))
+  }
+
+  test("schema evolution with schema source in a dry-run with schema export takes the schema from the DataObject (#1203)") {
+    testCopyActionSchemaEvolutionWithSchemaSource(Some(TestMode.DryRunWithSchemaExport), (id, registry) => MockSparkDataObject(id)(registry))
+  }
+
+  test("schema evolution with schema source in a dry-run uses the exported schema") {
+    // a dry-run is meant for environments without access to data, so it reads the exported, stale schema of src1
+    val ex = intercept[Exception](testCopyActionSchemaEvolutionWithSchemaSource(Some(TestMode.DryRun), (id, registry) => MockSparkDataObject(id)(registry)))
+    assert(ex.getMessage.contains("rating2"))
   }
 }

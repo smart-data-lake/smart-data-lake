@@ -81,9 +81,10 @@ import org.apache.hadoop.conf.Configuration
  *   Optional source URI for DataObjects schemas for development.* This is used for development on
  *   local environment without access to data. Schemas can be exported on dev/prod environment using
  *   a dry-run with `--test dry-run-with-schema-export`, and used on local environment to define DataObject
- *   schemas for executing dry-run's. Source must be a path like `file:./schema` or `uiBackend`.
- *   uiBackend will use global.uiBackend configuration to query UI backend for schemas. Default:
- *   `file:./schema`.
+ *   schemas for executing dry-run's. The schemas are only read with `--test dry-run`: a normal run and a dry-run
+ *   exporting schemas or lineage get the schema from the DataObject, so that schema changes are not hidden by
+ *   stale exported schemas. Source must be a path like `file:./schema` or `uiBackend`.
+ *   uiBackend will use global.uiBackend configuration to query UI backend for schemas.
  * @param descriptionPath
  *   Optional path of the directory containing the Markdown description files of the DataObjects, Actions and
  *   Connections, e.g. `dataObjects/myDataObject.md`. The column descriptions defined there are merged into the

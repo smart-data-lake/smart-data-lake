@@ -18,6 +18,7 @@
  */
 package io.smartdatalake.workflow.action.plainScala
 
+import io.smartdatalake.app.TestMode
 import io.smartdatalake.testutils.plainScala.{MockScalaDataObject, ScalaTestUtil}
 import io.smartdatalake.testutils.CopyActionBehaviour
 import io.smartdatalake.util.misc.SmartDataLakeLogger
@@ -33,5 +34,19 @@ class OfflineCopyActionTest extends AnyFunSuite with SmartDataLakeLogger with Co
       (id, registry) => MockScalaDataObject(id),
       (id, pks, registry) => MockScalaDataObject(id, primaryKey = pks)
     )
+  }
+
+  test("schema evolution with schema source in a normal run takes the schema from the DataObject (#1203)") {
+    testCopyActionSchemaEvolutionWithSchemaSource(None, (id, _) => MockScalaDataObject(id))
+  }
+
+  test("schema evolution with schema source in a dry-run with schema export takes the schema from the DataObject (#1203)") {
+    testCopyActionSchemaEvolutionWithSchemaSource(Some(TestMode.DryRunWithSchemaExport), (id, _) => MockScalaDataObject(id))
+  }
+
+  test("schema evolution with schema source in a dry-run uses the exported schema") {
+    // a dry-run is meant for environments without access to data, so it reads the exported, stale schema of src1
+    val ex = intercept[Exception](testCopyActionSchemaEvolutionWithSchemaSource(Some(TestMode.DryRun), (id, _) => MockScalaDataObject(id)))
+    assert(ex.getMessage.contains("rating2"))
   }
 }

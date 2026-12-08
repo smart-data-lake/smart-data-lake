@@ -18,6 +18,7 @@
  */
 package io.smartdatalake.workflow
 
+import io.smartdatalake.app.TestMode
 import io.smartdatalake.config.SdlConfigObject.DataObjectId
 import io.smartdatalake.util.hdfs.PartitionValues
 import io.smartdatalake.util.misc.{ProductUtil, ReflectionUtil, ScalaUtil, SmartDataLakeLogger}
@@ -238,7 +239,10 @@ trait DataFrameSubFeedCompanion extends SubFeedConverter[DataFrameSubFeed] with 
     val schema = dataObject match {
       case input: UserDefinedSchema if input.schema.isDefined => input.schema
       case input: SchemaValidation if input.schemaMin.isDefined => input.schemaMin
-      case _ if context.globalConfig.dataObjectsSchemaSource.isDefined && !context.isExecPhase =>
+      // Exported schemas are meant for dry-runs on an environment without access to data. A normal run, or a dry-run
+      // exporting schemas, must get the schema from the DataObject, otherwise a stale exported schema hides
+      // schema changes of the DataObject, see issue #1203.
+      case _ if context.globalConfig.dataObjectsSchemaSource.isDefined && !context.isExecPhase && context.appConfig.test.contains(TestMode.DryRun) =>
         context.globalConfig.getSchemaFromSource(dataObject.id)(context.hadoopConf)
       case _ => None
     }
